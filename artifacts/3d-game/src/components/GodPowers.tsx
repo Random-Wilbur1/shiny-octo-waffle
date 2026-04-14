@@ -1,31 +1,41 @@
 import { useGameStore } from '../engine/gameStore';
 import { GOD_POWERS } from '../engine/constants';
+import type { GodPower } from '../engine/types';
+
+const POWER_DETAILS: Record<string, string> = {
+  spawn_resources: 'Grant 40 gold & materials to a region and its owner.',
+  spawn_food: 'Bless a region with 80 units of food.',
+  blessing: 'Raise a kingdom\'s stats and population by a surge of divine favor.',
+  divine_army: 'Spawn a divine army for a kingdom, spiking military power.',
+  divine_prophecy: 'Grant a kingdom a random stat bonus lasting 10 turns.',
+  gold_rush: 'Flood a tile with gold, driving all kingdoms toward it with greed.',
+  peace_treaty: 'Force all wars involving a kingdom to end immediately.',
+  lightning_strike: 'Destroy all structures on a tile.',
+  earthquake: 'Devastate a tile and all neighbors, destroying structures.',
+  wildfire: 'Burn across multiple tiles, destroying structures and food.',
+  meteor: 'Obliterate a tile, converting it to mountains and damaging neighbors.',
+  plague: 'A disease kills 40% of a kingdom\'s population and weakens them.',
+  curse: 'Slash all stats of a kingdom by divine punishment.',
+  famine: 'Drain all food from a kingdom, causing mass starvation.',
+  raze_city: 'Obliterate every structure in a kingdom.',
+  inspire_war: 'Fill a kingdom with war-lust; it attacks the weakest neighbor.',
+  spawn_kingdom: 'Birth a new kingdom on an empty tile with a random trait.',
+  terraform_plains: 'Transform a tile into fertile plains.',
+  raise_mountains: 'Force mountains up across a tile and neighbors, blocking movement.',
+  insurrection: 'Trigger a violent civil war, tearing the kingdom apart from within.',
+  summon_beast: 'Summon a creature that raids nearby territories each turn.',
+};
 
 export function GodPowers() {
-  const { activePower, setActivePower, kingdoms } = useGameStore();
+  const { activePower, setActivePower } = useGameStore();
 
-  const blesspowers = GOD_POWERS.filter(p => p.category === 'bless');
-  const smitePowers = GOD_POWERS.filter(p => p.category === 'smite');
-  const chaosPowers = GOD_POWERS.filter(p => p.category === 'chaos');
+  const groups = [
+    { title: 'DIVINE BLESSINGS', color: '#4ade80', category: 'bless' },
+    { title: 'DIVINE WRATH',     color: '#f87171', category: 'smite' },
+    { title: 'CHAOS & CREATION', color: '#c084fc', category: 'chaos' },
+  ] as const;
 
-  const renderGroup = (title: string, color: string, powers: typeof GOD_POWERS[number][]) => (
-    <div style={{ marginBottom: '14px' }}>
-      <div style={{ fontSize: '10px', color, letterSpacing: '0.08em', fontWeight: 700, marginBottom: '6px' }}>{title}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
-        {powers.map(p => (
-          <button
-            key={p.id}
-            className={`god-power-btn ${activePower === p.id ? 'active' : ''}`}
-            onClick={() => setActivePower(activePower === p.id ? null : p.id as any)}
-            title={p.description}
-          >
-            <span style={{ fontSize: '18px' }}>{p.icon}</span>
-            <span style={{ fontSize: '9px', lineHeight: 1.2, fontFamily: 'Georgia, serif' }}>{p.name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  const activePowerData = GOD_POWERS.find(p => p.id === activePower);
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -34,26 +44,64 @@ export function GodPowers() {
           GOD POWERS
         </span>
       </div>
+
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px' }}>
-        {activePower && (
+        {activePower && activePowerData && (
           <div style={{
-            marginBottom: '12px', padding: '8px 10px',
-            background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)',
-            borderRadius: '6px', fontSize: '11px', color: 'hsl(40, 80%, 75%)',
+            marginBottom: '12px', padding: '10px',
+            background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.3)',
+            borderRadius: '7px',
           }}>
-            ⚡ Click on the map to use this power. Click again to cancel.
+            <div style={{ fontSize: '13px', color: 'hsl(40, 90%, 75%)', fontWeight: 700, marginBottom: '4px' }}>
+              {activePowerData.icon} {activePowerData.name} — ACTIVE
+            </div>
+            <div style={{ fontSize: '10px', color: 'hsl(40, 60%, 65%)', lineHeight: 1.5, marginBottom: '6px' }}>
+              {POWER_DETAILS[activePower] || activePowerData.description}
+            </div>
+            <div style={{ fontSize: '10px', color: 'hsl(40, 40%, 55%)' }}>
+              ↗ Click on the map to use · Click the button again to cancel
+            </div>
           </div>
         )}
-        {renderGroup('DIVINE BLESSINGS', 'hsl(120, 50%, 55%)', blesspowers)}
-        {renderGroup('DIVINE WRATH', 'hsl(0, 60%, 55%)', smitePowers)}
-        {renderGroup('CHAOS', 'hsl(280, 60%, 65%)', chaosPowers)}
+
+        {groups.map(({ title, color, category }) => {
+          const powers = GOD_POWERS.filter(p => p.category === category);
+          return (
+            <div key={category} style={{ marginBottom: '14px' }}>
+              <div style={{ fontSize: '10px', color, letterSpacing: '0.08em', fontWeight: 700, marginBottom: '7px', borderBottom: `1px solid ${color}25`, paddingBottom: '4px' }}>
+                {title}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
+                {powers.map(p => {
+                  const isActive = activePower === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      className={`god-power-btn ${isActive ? 'active' : ''}`}
+                      onClick={() => setActivePower(isActive ? null : p.id as GodPower)}
+                      title={POWER_DETAILS[p.id] || p.description}
+                      style={{
+                        borderColor: isActive ? color : undefined,
+                        background: isActive ? `${color}18` : undefined,
+                      }}
+                    >
+                      <span style={{ fontSize: '17px', lineHeight: 1 }}>{p.icon}</span>
+                      <span style={{ fontSize: '9px', lineHeight: 1.2, fontFamily: 'Georgia, serif', color: isActive ? color : undefined }}>
+                        {p.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
 
         <div style={{
-          marginTop: '8px', padding: '8px', background: 'hsl(220, 15%, 12%)',
-          borderRadius: '6px', fontSize: '10px', color: 'hsl(45, 15%, 45%)',
-          lineHeight: 1.5,
+          marginTop: '4px', padding: '8px 10px', background: 'hsl(220, 15%, 12%)',
+          borderRadius: '6px', fontSize: '10px', color: 'hsl(45, 15%, 40%)', lineHeight: 1.6,
         }}>
-          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power above, then click on any cell on the map. Some powers affect the kingdom that owns that territory.
+          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power, then click any tile on the map. Powers that target a <em>kingdom</em> will affect whoever owns that tile. Powers that target a <em>region</em> affect the land directly.
         </div>
       </div>
     </div>

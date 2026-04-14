@@ -3,7 +3,7 @@ import { useGameStore } from '../engine/gameStore';
 import { KINGDOM_COLORS, KINGDOM_SYMBOLS, TRAIT_DESCRIPTIONS, DEFAULT_KINGDOMS } from '../engine/constants';
 import type { KingdomTrait, KingdomConfig } from '../engine/types';
 
-const TRAITS: KingdomTrait[] = ['aggressive', 'peaceful', 'merchant', 'scholarly', 'expansionist', 'isolationist'];
+const TRAITS: KingdomTrait[] = ['aggressive', 'peaceful', 'merchant', 'scholarly', 'expansionist', 'isolationist', 'militarist', 'diplomatic'];
 
 export function SetupScreen() {
   const { setupConfig, setSetupConfig, startGame } = useGameStore();

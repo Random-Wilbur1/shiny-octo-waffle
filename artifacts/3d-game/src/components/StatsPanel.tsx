@@ -30,6 +30,21 @@ export function StatsPanel() {
     return count + k.relations.filter(r => r.status === 'enemy').length;
   }, 0) / 2;
 
+  const tradeAgreements = alive.reduce((count, k) => {
+    return count + k.relations.filter(r => r.pact === 'trade' && r.pactTurnsLeft > 0).length;
+  }, 0) / 2;
+
+  const defensePacts = alive.reduce((count, k) => {
+    return count + k.relations.filter(r => r.pact === 'defensive' && r.pactTurnsLeft > 0).length;
+  }, 0) / 2;
+
+  const vassals = alive.reduce((count, k) => {
+    return count + k.relations.filter(r => r.status === 'vassal').length;
+  }, 0);
+
+  const avgTech = alive.reduce((s, k) => s + k.stats.technology, 0) / alive.length;
+  const avgCulture = alive.reduce((s, k) => s + k.stats.culture, 0) / alive.length;
+
   const mostPowerful = [...alive].sort((a, b) =>
     (b.stats.military + b.stats.economy + b.territory.length * 2) -
     (a.stats.military + a.stats.economy + a.territory.length * 2)
@@ -51,9 +66,11 @@ export function StatsPanel() {
             { label: 'Turn', value: String(turn), color: 'hsl(45, 50%, 70%)' },
             { label: 'Kingdoms', value: `${alive.length}/${kingdoms.length}`, color: '#22c55e' },
             { label: 'World Pop.', value: `${Math.round(totalPop / 1000)}K`, color: '#3b82f6' },
-            { label: 'Active Wars', value: String(Math.round(enemies)), color: '#ef4444' },
-            { label: 'Alliances', value: String(Math.round(alliances)), color: '#3b82f6' },
-            { label: 'Events', value: String(events.length), color: '#a855f7' },
+            { label: 'Wars', value: String(Math.round(enemies)), color: '#ef4444' },
+            { label: 'Alliances', value: String(Math.round(alliances)), color: '#4ade80' },
+            { label: 'Trade Deals', value: String(Math.round(tradeAgreements)), color: '#60a5fa' },
+            { label: 'Defense Pacts', value: String(Math.round(defensePacts)), color: '#34d399' },
+            { label: 'Vassals', value: String(vassals), color: '#f59e0b' },
           ].map(stat => (
             <div key={stat.label} style={{
               background: 'hsl(220, 15%, 14%)', borderRadius: '6px', padding: '8px',
@@ -71,6 +88,8 @@ export function StatsPanel() {
             { label: 'Military Power', value: avgMilitary, color: '#ef4444' },
             { label: 'Economy', value: avgEconomy, color: '#f59e0b' },
             { label: 'Happiness', value: avgHappiness, color: '#3b82f6' },
+            { label: 'Technology', value: avgTech, color: '#a855f7' },
+            { label: 'Culture', value: avgCulture, color: '#ec4899' },
           ].map(stat => (
             <div key={stat.label} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <span style={{ fontSize: '10px', color: 'hsl(45, 15%, 55%)', width: '100px', flexShrink: 0 }}>{stat.label}</span>

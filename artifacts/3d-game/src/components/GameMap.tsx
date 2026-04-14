@@ -62,9 +62,10 @@ export function GameMap() {
               : 'rgba(255,255,255,0.04)';
 
             const structureEmoji = (() => {
+              if (cell.hasCreature) return '🐉';
               if (!cell.structure) return null;
               const map: Record<string, string> = {
-                farm: '🌾', barracks: '⚔', wall: '🧱', town: '🏘', mine: '⛏', library: '📚', market: '🏪',
+                farm: '🌾', barracks: '⚔', wall: '🧱', fortress: '🏯', town: '🏘', mine: '⛏', library: '📚', market: '🏪', harbor: '⚓',
               };
               return map[cell.structure] || null;
             })();

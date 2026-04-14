@@ -78,6 +78,7 @@ export function generateMap(seed: number = Math.random()): Cell[][] {
           materials: baseMaterials + Math.floor(Math.random() * 3),
         },
         isCapital: false,
+        hasCreature: false,
       };
     }
   }

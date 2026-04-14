@@ -1,10 +1,12 @@
 export type Biome = 'plains' | 'forest' | 'mountains' | 'water' | 'desert' | 'tundra';
 
-export type KingdomTrait = 'aggressive' | 'peaceful' | 'merchant' | 'scholarly' | 'expansionist' | 'isolationist';
+export type KingdomTrait = 'aggressive' | 'peaceful' | 'merchant' | 'scholarly' | 'expansionist' | 'isolationist' | 'militarist' | 'diplomatic';
 
-export type StructureType = 'farm' | 'barracks' | 'wall' | 'town' | 'mine' | 'library' | 'market';
+export type StructureType = 'farm' | 'barracks' | 'wall' | 'town' | 'mine' | 'library' | 'market' | 'fortress' | 'harbor';
 
-export type EventType = 'war' | 'peace' | 'alliance' | 'betrayal' | 'disaster' | 'discovery' | 'rebellion' | 'god' | 'general';
+export type EventType = 'war' | 'peace' | 'alliance' | 'betrayal' | 'disaster' | 'discovery' | 'rebellion' | 'god' | 'general' | 'diplomacy' | 'trade';
+
+export type DiplomaticPact = 'none' | 'trade' | 'non_aggression' | 'defensive';
 
 export type GodPower =
   | 'spawn_resources'
@@ -18,7 +20,16 @@ export type GodPower =
   | 'curse'
   | 'peace_treaty'
   | 'inspire_war'
-  | 'spawn_kingdom';
+  | 'spawn_kingdom'
+  | 'terraform_plains'
+  | 'raise_mountains'
+  | 'divine_army'
+  | 'insurrection'
+  | 'famine'
+  | 'gold_rush'
+  | 'summon_beast'
+  | 'divine_prophecy'
+  | 'raze_city';
 
 export interface Cell {
   x: number;
@@ -32,12 +43,33 @@ export interface Cell {
     materials: number;
   };
   isCapital: boolean;
+  hasCreature: boolean;
 }
 
 export interface Relation {
   kingdomId: string;
-  status: 'ally' | 'neutral' | 'enemy';
+  status: 'ally' | 'neutral' | 'enemy' | 'vassal';
   trustLevel: number;
+  pact: DiplomaticPact;
+  pactTurnsLeft: number;
+  tributeGold: number;
+  atWarSince: number;
+}
+
+export interface KingdomPersonality {
+  aggression: number;
+  diplomacy: number;
+  greed: number;
+  loyalty: number;
+  cunning: number;
+  paranoia: number;
+}
+
+export interface KingdomMemory {
+  attackedBy: string[];
+  helpedBy: string[];
+  betrayedBy: string[];
+  tributePaidTo: string[];
 }
 
 export interface Kingdom {
@@ -46,12 +78,15 @@ export interface Kingdom {
   color: string;
   symbol: string;
   trait: KingdomTrait;
+  personality: KingdomPersonality;
+  memory: KingdomMemory;
   stats: {
     population: number;
     military: number;
     economy: number;
     happiness: number;
     technology: number;
+    culture: number;
   };
   resources: {
     food: number;
@@ -66,6 +101,7 @@ export interface Kingdom {
   turnsAlive: number;
   structures: Record<StructureType, number>;
   pendingActions: string[];
+  prophecyBonus: { stat: string; amount: number; turnsLeft: number } | null;
 }
 
 export interface GameEvent {
@@ -104,4 +140,5 @@ export interface GameState {
   selectedKingdomId: string | null;
   selectedCell: { x: number; y: number } | null;
   activePower: GodPower | null;
+  mapSeed: number;
 }
