@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+:root {
+  --background: 220 20% 8%;
+  --foreground: 45 30% 90%;
+  --card: 220 18% 12%;
+  --card-foreground: 45 30% 90%;
+  --popover: 220 18% 12%;
+  --popover-foreground: 45 30% 90%;
+  --primary: 40 85% 55%;
+  --primary-foreground: 220 20% 8%;
+  --secondary: 220 15% 18%;
+  --secondary-foreground: 45 30% 80%;
+  --muted: 220 15% 16%;
+  --muted-foreground: 45 15% 55%;
+  --accent: 280 60% 50%;
+  --accent-foreground: 45 30% 95%;
+  --destructive: 0 70% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 220 15% 20%;
+  --input: 220 15% 20%;
+  --ring: 40 85% 55%;
+  --radius: 0.5rem;
+  --app-font-sans: 'Cinzel', 'Georgia', serif;
+  --app-font-mono: 'Courier New', monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--app-font-sans);
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 200, 50, 0.3); }
+  50% { box-shadow: 0 0 10px 3px rgba(255, 200, 50, 0.6); }
+}
+
+@keyframes war-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-war-flash { animation: war-flash 0.8s ease-in-out infinite; }
+.animate-fade-in-up { animation: fade-in-up 0.3s ease-out; }
+
+.map-cell {
+  border: 1px solid rgba(255,255,255,0.05);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  user-select: none;
+}
+
+.map-cell:hover {
+  border-color: rgba(255, 200, 50, 0.5);
+  z-index: 1;
+}
+
+.biome-plains { background: #4a7c3f; }
+.biome-forest { background: #2d5a27; }
+.biome-mountains { background: #6b5b4e; }
+.biome-water { background: #1a4a6b; }
+.biome-desert { background: #8b7355; }
+.biome-tundra { background: #6b7b8b; }
+
+.event-log-entry {
+  animation: fade-in-up 0.3s ease-out;
+  border-left: 2px solid transparent;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.event-war { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.05); }
+.event-peace { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.05); }
+.event-disaster { border-left-color: #f97316; background: rgba(249, 115, 22, 0.05); }
+.event-alliance { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.05); }
+.event-discovery { border-left-color: #a855f7; background: rgba(168, 85, 247, 0.05); }
+.event-god { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+.event-general { border-left-color: #6b7280; background: rgba(107, 114, 128, 0.05); }
+
+.stat-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: hsl(var(--muted));
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.god-power-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 10px;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+}
+
+.god-power-btn:hover {
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary));
+  background: rgba(255, 200, 50, 0.05);
+}
+
+.god-power-btn.active {
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary));
+  background: rgba(255, 200, 50, 0.1);
+  box-shadow: 0 0 8px rgba(255, 200, 50, 0.2);
+}
+
+.kingdom-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.tab-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+}
+.tab-btn.active {
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+.tab-btn:hover:not(.active) {
+  color: hsl(var(--foreground));
+}
+
+.tooltip {
+  position: relative;
+}
+.tooltip:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+}
