@@ -30,7 +30,7 @@ function createInitialState(config: WorldConfig, seed: number): GameState {
       color: kc.color,
       symbol: kc.symbol,
       trait: kc.trait,
-      personality: generatePersonality(kc.trait),
+      personality: { ...generatePersonality(kc.trait), ...(kc.personalityOverride ?? {}) },
       memory: { attackedBy: [], helpedBy: [], betrayedBy: [], tributePaidTo: [] },
       stats: {
         population: 1000 + Math.floor(Math.random() * 500),

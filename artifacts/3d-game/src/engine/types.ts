@@ -127,6 +127,8 @@ export interface KingdomConfig {
   symbol: string;
   startX: number;
   startY: number;
+  behaviorPrompt?: string;
+  personalityOverride?: Partial<KingdomPersonality>;
 }
 
 export interface GameState {
