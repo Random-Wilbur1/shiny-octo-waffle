@@ -160,5 +160,6 @@ export interface GameState {
   selectedKingdomId: string | null;
   selectedCell: { x: number; y: number } | null;
   activePower: GodPower | null;
+  placeStructure: StructureType | null;
   mapSeed: number;
 }

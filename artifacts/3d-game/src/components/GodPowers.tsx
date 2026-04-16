@@ -1,6 +1,22 @@
 import { useGameStore } from '../engine/gameStore';
 import { GOD_POWERS } from '../engine/constants';
-import type { GodPower } from '../engine/types';
+import type { GodPower, StructureType } from '../engine/types';
+
+const ALL_STRUCTURES: { id: StructureType; icon: string; name: string; desc: string }[] = [
+  { id: 'farm',       icon: '🌾', name: 'Farm',        desc: 'Boosts food production. Best on plains & forest.' },
+  { id: 'barracks',   icon: '⚔',  name: 'Barracks',    desc: 'Trains soldiers, raises military power each turn.' },
+  { id: 'wall',       icon: '🧱', name: 'Wall',         desc: 'Defensive barrier, reduces combat losses.' },
+  { id: 'fortress',   icon: '🏯', name: 'Fortress',     desc: 'Heavy fortification, large defense bonus.' },
+  { id: 'town',       icon: '🏘', name: 'Town',         desc: 'Raises happiness and attracts population.' },
+  { id: 'mine',       icon: '⛏',  name: 'Mine',         desc: 'Extracts gold & materials. Best on mountains.' },
+  { id: 'library',    icon: '📚', name: 'Library',      desc: 'Accelerates technology and culture growth.' },
+  { id: 'market',     icon: '🏪', name: 'Market',       desc: 'Generates gold income and trade bonuses.' },
+  { id: 'harbor',     icon: '⚓', name: 'Harbor',       desc: 'Enables sea trade. Must be near water.' },
+  { id: 'temple',     icon: '🛕', name: 'Temple',       desc: 'Raises culture and happiness for peaceful realms.' },
+  { id: 'watchtower', icon: '🗼', name: 'Watchtower',   desc: 'Provides early warning of enemy movements.' },
+  { id: 'palace',     icon: '🏛', name: 'Palace',       desc: 'Grand seat of power, huge happiness & culture bonus.' },
+  { id: 'workshop',   icon: '🔨', name: 'Workshop',     desc: 'Improves production and technology research speed.' },
+];
 
 const POWER_DETAILS: Record<string, string> = {
   spawn_resources:  'Grant 40 gold & materials to a region and its owner.',
@@ -38,7 +54,7 @@ const POWER_DETAILS: Record<string, string> = {
 };
 
 export function GodPowers() {
-  const { activePower, setActivePower } = useGameStore();
+  const { activePower, setActivePower, placeStructure, setPlaceStructure } = useGameStore();
 
   const groups = [
     { title: 'DIVINE BLESSINGS', color: '#4ade80', category: 'bless' },
@@ -115,7 +131,59 @@ export function GodPowers() {
           marginTop: '4px', padding: '8px 10px', background: 'hsl(220, 15%, 12%)',
           borderRadius: '6px', fontSize: '10px', color: 'hsl(45, 15%, 40%)', lineHeight: 1.6,
         }}>
-          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power, then click any tile. Powers targeting a <em>kingdom</em> affect whoever owns that tile. Powers targeting a <em>region</em> affect the land directly. Hover any button for details.
+          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power, then click any tile. Powers targeting a <em>kingdom</em> affect whoever owns that tile. Hover any button for details.
+        </div>
+
+        <div style={{ marginTop: '16px', marginBottom: '6px' }}>
+          <div style={{ fontSize: '10px', color: '#60a5fa', letterSpacing: '0.08em', fontWeight: 700, marginBottom: '7px', borderBottom: '1px solid #60a5fa25', paddingBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            🔨 PLACE STRUCTURES
+            {placeStructure && (
+              <button onClick={() => setPlaceStructure(null)}
+                style={{ marginLeft: 'auto', background: 'rgba(96,165,250,0.15)', border: '1px solid #60a5fa55', color: '#60a5fa', borderRadius: '4px', fontSize: '9px', padding: '2px 6px', cursor: 'pointer', fontWeight: 600 }}>
+                CANCEL
+              </button>
+            )}
+          </div>
+
+          {placeStructure && (
+            <div style={{ marginBottom: '8px', padding: '8px 10px', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.25)', borderRadius: '7px' }}>
+              <div style={{ fontSize: '11px', color: '#93c5fd', fontWeight: 700, marginBottom: '3px' }}>
+                {ALL_STRUCTURES.find(s => s.id === placeStructure)?.icon} {ALL_STRUCTURES.find(s => s.id === placeStructure)?.name} — PLACING
+              </div>
+              <div style={{ fontSize: '10px', color: 'hsl(220,15%,55%)', lineHeight: 1.5, marginBottom: '4px' }}>
+                {ALL_STRUCTURES.find(s => s.id === placeStructure)?.desc}
+              </div>
+              <div style={{ fontSize: '10px', color: 'hsl(220,15%,45%)' }}>
+                ↗ Click any land tile · Click Cancel to stop
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+            {ALL_STRUCTURES.map(s => {
+              const isActive = placeStructure === s.id;
+              return (
+                <button
+                  key={s.id}
+                  className={`god-power-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => setPlaceStructure(isActive ? null : s.id)}
+                  title={s.desc}
+                  style={{
+                    borderColor: isActive ? '#60a5fa' : undefined,
+                    background: isActive ? 'rgba(96,165,250,0.15)' : undefined,
+                  }}
+                >
+                  <span style={{ fontSize: '17px', lineHeight: 1 }}>{s.icon}</span>
+                  <span style={{ fontSize: '9px', lineHeight: 1.2, fontFamily: 'Georgia, serif', color: isActive ? '#93c5fd' : undefined }}>
+                    {s.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: '6px', fontSize: '9px', color: 'hsl(45, 10%, 35%)', lineHeight: 1.5 }}>
+            Structures placed on a kingdom's tile are counted in their buildings and affect their economy each turn. Harbors can only go on water-adjacent tiles.
+          </div>
         </div>
       </div>
     </div>

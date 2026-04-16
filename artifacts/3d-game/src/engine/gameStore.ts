@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, WorldConfig, KingdomConfig, GodPower } from './types';
+import type { GameState, WorldConfig, KingdomConfig, GodPower, StructureType } from './types';
 import { generateMap, findStartPositions } from './mapGen';
 import { tickSimulation, applyGodPower, generatePersonality } from './simulation';
 import { DEFAULT_KINGDOMS, MAP_WIDTH, MAP_HEIGHT, TICK_SPEEDS } from './constants';
@@ -77,7 +77,7 @@ function createInitialState(config: WorldConfig, seed: number): GameState {
       kingdomIds: [], timestamp: new Date(),
     }],
     running: false, speed: 2,
-    selectedKingdomId: null, selectedCell: null, activePower: null, mapSeed: seed,
+    selectedKingdomId: null, selectedCell: null, activePower: null, placeStructure: null, mapSeed: seed,
   };
 }
 
@@ -93,6 +93,8 @@ interface GameStore extends GameState {
   selectCell: (x: number, y: number) => void;
   setActivePower: (power: GodPower | null) => void;
   usePower: (x: number, y: number, targetKingdomId?: string) => void;
+  setPlaceStructure: (structure: StructureType | null) => void;
+  useStructurePlacement: (x: number, y: number) => void;
   resetGame: () => void;
 }
 
@@ -106,14 +108,14 @@ const defaultSetupConfig: WorldConfig = {
 export const useGameStore = create<GameStore>((set, get) => ({
   phase: 'setup', setupConfig: defaultSetupConfig, config: defaultSetupConfig,
   turn: 0, cells: [], kingdoms: [], events: [], running: false, speed: 2,
-  selectedKingdomId: null, selectedCell: null, activePower: null, mapSeed: 0,
+  selectedKingdomId: null, selectedCell: null, activePower: null, placeStructure: null, mapSeed: 0,
 
   setSetupConfig: (config) => set(state => ({ setupConfig: { ...state.setupConfig, ...config } })),
 
   startGame: () => {
     const seed = Math.random() * 99999;
     const initialState = createInitialState(get().setupConfig, seed);
-    set({ ...initialState, phase: 'playing' });
+    set({ ...initialState, phase: 'playing', placeStructure: null });
   },
 
   tick: () => {
@@ -126,7 +128,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setSpeed: (speed) => set({ speed }),
   selectKingdom: (id) => set({ selectedKingdomId: id }),
   selectCell: (x, y) => set({ selectedCell: { x, y } }),
-  setActivePower: (power) => set({ activePower: power }),
+  setActivePower: (power) => set({ activePower: power, placeStructure: null }),
+  setPlaceStructure: (structure) => set({ placeStructure: structure, activePower: null }),
 
   usePower: (x, y, targetKingdomId) => {
     const { activePower } = get();
@@ -135,7 +138,48 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ ...(updates as Partial<GameStore>), activePower: null });
   },
 
-  resetGame: () => set({ phase: 'setup', running: false, activePower: null }),
+  useStructurePlacement: (x, y) => {
+    const { placeStructure, cells, kingdoms, turn } = get();
+    if (!placeStructure) return;
+
+    const cell = cells[y]?.[x];
+    if (!cell) return;
+    if (cell.biome === 'water' && placeStructure !== 'harbor') return;
+    if (cell.isCapital) return;
+
+    const newCells = cells.map((row, ry) =>
+      row.map((c, cx) => (ry === y && cx === x) ? { ...c, structure: placeStructure } : c)
+    );
+
+    const kingdom = cell.kingdomId ? kingdoms.find(k => k.id === cell.kingdomId) : null;
+    const newKingdoms = kingdoms.map(k => {
+      if (k.id !== kingdom?.id) return k;
+      return { ...k, structures: { ...k.structures, [placeStructure]: (k.structures[placeStructure] ?? 0) + 1 } };
+    });
+
+    const STRUCTURE_ICONS: Record<string, string> = {
+      farm: '🌾', barracks: '⚔', wall: '🧱', fortress: '🏯', town: '🏘', mine: '⛏',
+      library: '📚', market: '🏪', harbor: '⚓', temple: '🛕', watchtower: '🗼', palace: '🏛', workshop: '🔨',
+    };
+    const icon = STRUCTURE_ICONS[placeStructure] ?? placeStructure;
+    const location = kingdom ? `in ${kingdom.name}'s territory` : `at (${x},${y})`;
+    const newEvent = {
+      id: `evt-build-${Date.now()}`,
+      turn,
+      type: 'god' as const,
+      message: `The gods place a ${placeStructure} ${icon} ${location} by divine will!`,
+      kingdomIds: kingdom ? [kingdom.id] : [],
+      timestamp: new Date(),
+    };
+
+    set({
+      cells: newCells,
+      kingdoms: newKingdoms,
+      events: [newEvent, ...get().events].slice(0, 200),
+    });
+  },
+
+  resetGame: () => set({ phase: 'setup', running: false, activePower: null, placeStructure: null }),
 }));
 
 export { TICK_SPEEDS };

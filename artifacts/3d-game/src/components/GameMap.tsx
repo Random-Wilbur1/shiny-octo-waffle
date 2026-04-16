@@ -20,19 +20,23 @@ const STRUCTURE_ICONS: Record<string, string> = {
 };
 
 export function GameMap({ cellSize = 26 }: { cellSize?: number }) {
-  const { cells, kingdoms, selectedKingdomId, activePower, usePower, selectKingdom, selectCell, selectedCell } = useGameStore();
+  const { cells, kingdoms, selectedKingdomId, activePower, usePower, selectKingdom, selectCell, selectedCell, placeStructure, useStructurePlacement } = useGameStore();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const getKingdomById = useCallback((id: string) => kingdoms.find(k => k.id === id), [kingdoms]);
 
   const handleCellClick = useCallback((cell: Cell) => {
+    if (placeStructure) {
+      useStructurePlacement(cell.x, cell.y);
+      return;
+    }
     if (activePower) {
       usePower(cell.x, cell.y, cell.kingdomId ?? undefined);
       return;
     }
     selectCell(cell.x, cell.y);
     selectKingdom(cell.kingdomId ?? null);
-  }, [activePower, usePower, selectCell, selectKingdom]);
+  }, [placeStructure, useStructurePlacement, activePower, usePower, selectCell, selectKingdom]);
 
   if (!cells.length) return null;
 
@@ -51,7 +55,7 @@ export function GameMap({ cellSize = 26 }: { cellSize?: number }) {
           gridTemplateRows:    `repeat(${cells.length}, ${cellSize}px)`,
           gap: '1px',
           padding: '8px',
-          cursor: activePower ? 'crosshair' : 'default',
+          cursor: activePower ? 'crosshair' : placeStructure ? 'cell' : 'default',
         }}
       >
         {cells.flatMap((row, y) =>
