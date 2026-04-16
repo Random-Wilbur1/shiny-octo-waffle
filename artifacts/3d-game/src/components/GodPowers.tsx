@@ -3,27 +3,38 @@ import { GOD_POWERS } from '../engine/constants';
 import type { GodPower } from '../engine/types';
 
 const POWER_DETAILS: Record<string, string> = {
-  spawn_resources: 'Grant 40 gold & materials to a region and its owner.',
-  spawn_food: 'Bless a region with 80 units of food.',
-  blessing: 'Raise a kingdom\'s stats and population by a surge of divine favor.',
-  divine_army: 'Spawn a divine army for a kingdom, spiking military power.',
-  divine_prophecy: 'Grant a kingdom a random stat bonus lasting 10 turns.',
-  gold_rush: 'Flood a tile with gold, driving all kingdoms toward it with greed.',
-  peace_treaty: 'Force all wars involving a kingdom to end immediately.',
+  spawn_resources:  'Grant 40 gold & materials to a region and its owner.',
+  spawn_food:       'Bless a region with 80 units of food.',
+  blessing:         "Raise a kingdom's stats and population by a surge of divine favor.",
+  divine_army:      'Spawn a divine army for a kingdom, spiking military power.',
+  divine_prophecy:  'Grant a kingdom a random stat bonus lasting 10 turns.',
+  gold_rush:        'Flood a tile with gold, driving all kingdoms toward it with greed.',
+  peace_treaty:     'Force all wars involving a kingdom to end immediately.',
   lightning_strike: 'Destroy all structures on a tile.',
-  earthquake: 'Devastate a tile and all neighbors, destroying structures.',
-  wildfire: 'Burn across multiple tiles, destroying structures and food.',
-  meteor: 'Obliterate a tile, converting it to mountains and damaging neighbors.',
-  plague: 'A disease kills 40% of a kingdom\'s population and weakens them.',
-  curse: 'Slash all stats of a kingdom by divine punishment.',
-  famine: 'Drain all food from a kingdom, causing mass starvation.',
-  raze_city: 'Obliterate every structure in a kingdom.',
-  inspire_war: 'Fill a kingdom with war-lust; it attacks the weakest neighbor.',
-  spawn_kingdom: 'Birth a new kingdom on an empty tile with a random trait.',
+  earthquake:       'Devastate a tile and all neighbors, destroying structures.',
+  wildfire:         'Burn across multiple tiles, destroying structures and food.',
+  meteor:           'Obliterate a tile, converting it to mountains and damaging neighbors.',
+  plague:           "A disease kills 40% of a kingdom's population and weakens them.",
+  curse:            'Slash all stats of a kingdom by divine punishment.',
+  famine:           'Drain all food from a kingdom, causing mass starvation.',
+  raze_city:        'Obliterate every structure in a kingdom.',
+  inspire_war:      'Fill a kingdom with war-lust; it attacks the weakest neighbor.',
+  spawn_kingdom:    'Birth a new kingdom on an empty tile with a random trait.',
   terraform_plains: 'Transform a tile into fertile plains.',
-  raise_mountains: 'Force mountains up across a tile and neighbors, blocking movement.',
-  insurrection: 'Trigger a violent civil war, tearing the kingdom apart from within.',
-  summon_beast: 'Summon a creature that raids nearby territories each turn.',
+  raise_mountains:  'Force mountains up across a tile and neighbors, blocking movement.',
+  insurrection:     'Trigger a violent civil war, tearing the kingdom apart from within.',
+  summon_beast:     'Summon a creature that raids nearby territories each turn.',
+  divine_shield:    'Protect a kingdom from all wars for 15 turns. Blue glow marks the capital.',
+  golden_age:       'Usher in prosperity — economy, happiness, culture, and population all surge.',
+  age_of_heroes:    'Legendary heroes lead the armies (+45 military, 2 barracks, +culture).',
+  mass_migration:   'Thousands of settlers flood into a kingdom, swelling its population.',
+  flood:            'Submerge a tile and neighbors under water, destroying all structures.',
+  volcano:          'Erupt a volcano — lava obliterates the region, leaving volcanic rock.',
+  corruption:       'Corrupt the leadership — loyalty crashes, wars ignite, economy falters.',
+  time_warp:        'Warp time — 8 turns of growth and decay happen in an instant.',
+  divine_betrayal:  "Shatter all of a kingdom's pacts — allies become strangers, trust crumbles.",
+  create_ruins:     'Raise ancient ruins overflowing with gold, materials, and food.',
+  convert_biome:    'Randomly reshape a tile into a new biome with different resources.',
 };
 
 export function GodPowers() {
@@ -43,22 +54,25 @@ export function GodPowers() {
         <span style={{ fontSize: '11px', fontWeight: 700, color: 'hsl(45, 50%, 70%)', letterSpacing: '0.08em' }}>
           GOD POWERS
         </span>
+        <span style={{ marginLeft: '8px', fontSize: '9px', color: 'hsl(45, 15%, 40%)' }}>
+          {GOD_POWERS.length} powers
+        </span>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px' }}>
         {activePower && activePowerData && (
           <div style={{
             marginBottom: '12px', padding: '10px',
-            background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.3)',
+            background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)',
             borderRadius: '7px',
           }}>
-            <div style={{ fontSize: '13px', color: 'hsl(40, 90%, 75%)', fontWeight: 700, marginBottom: '4px' }}>
+            <div style={{ fontSize: '13px', color: 'hsl(40,90%,75%)', fontWeight: 700, marginBottom: '4px' }}>
               {activePowerData.icon} {activePowerData.name} — ACTIVE
             </div>
-            <div style={{ fontSize: '10px', color: 'hsl(40, 60%, 65%)', lineHeight: 1.5, marginBottom: '6px' }}>
+            <div style={{ fontSize: '10px', color: 'hsl(40,60%,65%)', lineHeight: 1.5, marginBottom: '6px' }}>
               {POWER_DETAILS[activePower] || activePowerData.description}
             </div>
-            <div style={{ fontSize: '10px', color: 'hsl(40, 40%, 55%)' }}>
+            <div style={{ fontSize: '10px', color: 'hsl(40,40%,55%)' }}>
               ↗ Click on the map to use · Click the button again to cancel
             </div>
           </div>
@@ -69,7 +83,7 @@ export function GodPowers() {
           return (
             <div key={category} style={{ marginBottom: '14px' }}>
               <div style={{ fontSize: '10px', color, letterSpacing: '0.08em', fontWeight: 700, marginBottom: '7px', borderBottom: `1px solid ${color}25`, paddingBottom: '4px' }}>
-                {title}
+                {title} <span style={{ opacity: 0.6 }}>({powers.length})</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
                 {powers.map(p => {
@@ -101,7 +115,7 @@ export function GodPowers() {
           marginTop: '4px', padding: '8px 10px', background: 'hsl(220, 15%, 12%)',
           borderRadius: '6px', fontSize: '10px', color: 'hsl(45, 15%, 40%)', lineHeight: 1.6,
         }}>
-          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power, then click any tile on the map. Powers that target a <em>kingdom</em> will affect whoever owns that tile. Powers that target a <em>region</em> affect the land directly.
+          <strong style={{ color: 'hsl(45, 15%, 55%)' }}>How to use:</strong> Select a power, then click any tile. Powers targeting a <em>kingdom</em> affect whoever owns that tile. Powers targeting a <em>region</em> affect the land directly. Hover any button for details.
         </div>
       </div>
     </div>

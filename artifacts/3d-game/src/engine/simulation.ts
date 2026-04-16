@@ -1,5 +1,5 @@
 import type { GameState, Kingdom, Cell, GameEvent, KingdomTrait, StructureType, DiplomaticPact, KingdomPersonality } from './types';
-import { BIOME_RESOURCE_BONUS, BIOME_EXPANSION_COST, BIOME_MIN_TECH, MOUNTAIN_DEFENSE_BONUS, MAP_WIDTH, MAP_HEIGHT } from './constants';
+import { BIOME_RESOURCE_BONUS, BIOME_EXPANSION_COST, BIOME_MIN_TECH, MOUNTAIN_DEFENSE_BONUS } from './constants';
 
 let eventIdCounter = 0;
 
@@ -12,13 +12,14 @@ function rng(min: number, max: number): number { return Math.floor(Math.random()
 function chance(p: number): boolean { return Math.random() < p; }
 
 function getAdjacentCells(x: number, y: number, cells: Cell[][], diagonals = true): Cell[] {
+  const H = cells.length, W = cells[0]?.length ?? 0;
   const dirs = diagonals
     ? [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]
     : [[-1,0],[1,0],[0,-1],[0,1]];
   const result: Cell[] = [];
   for (const [dx, dy] of dirs) {
     const nx = x+dx, ny = y+dy;
-    if (nx >= 0 && nx < MAP_WIDTH && ny >= 0 && ny < MAP_HEIGHT) result.push(cells[ny][nx]);
+    if (nx >= 0 && nx < W && ny >= 0 && ny < H) result.push(cells[ny][nx]);
   }
   return result;
 }
@@ -167,6 +168,7 @@ export function tickSimulation(state: GameState): Partial<GameState> {
       k.prophecyBonus.turnsLeft--;
       if (k.prophecyBonus.turnsLeft <= 0) k.prophecyBonus = null;
     }
+    if (k.divineShield > 0) k.divineShield--;
   }
 
   // Pay tributes
@@ -194,8 +196,9 @@ export function tickSimulation(state: GameState): Partial<GameState> {
   for (const k of alive) { checkKingdomHealth(k, cells, alive, newEvents, turn); }
 
   // Creature raids
-  for (let y = 0; y < MAP_HEIGHT; y++) {
-    for (let x = 0; x < MAP_WIDTH; x++) {
+  const _mapH = cells.length, _mapW = cells[0]?.length ?? 0;
+  for (let y = 0; y < _mapH; y++) {
+    for (let x = 0; x < _mapW; x++) {
       if (cells[y][x].hasCreature && chance(0.3)) {
         const adj = getAdjacentCells(x, y, cells);
         const target = adj.filter(c => c.kingdomId);
@@ -312,35 +315,35 @@ function buildStructures(k: Kingdom, cells: Cell[][], events: GameEvent[], turn:
   if (needsGold) priorities.push(k.trait === 'merchant' ? 'market' : 'mine');
 
   const traitPri: Record<KingdomTrait, StructureType[]> = {
-    aggressive:   ['barracks', 'fortress', 'farm', 'mine', 'wall'],
-    militarist:   ['fortress', 'barracks', 'farm', 'wall', 'mine'],
-    merchant:     ['market', 'farm', 'mine', 'harbor', 'town'],
-    scholarly:    ['library', 'farm', 'town', 'mine', 'market'],
-    peaceful:     ['farm', 'town', 'library', 'market', 'harbor'],
-    expansionist: ['farm', 'mine', 'barracks', 'town', 'wall'],
-    isolationist: ['wall', 'farm', 'mine', 'library', 'town'],
-    diplomatic:   ['town', 'market', 'farm', 'library', 'harbor'],
+    aggressive:   ['barracks', 'fortress', 'farm', 'mine', 'wall', 'watchtower'],
+    militarist:   ['fortress', 'barracks', 'farm', 'wall', 'mine', 'watchtower'],
+    merchant:     ['market', 'farm', 'mine', 'harbor', 'town', 'workshop'],
+    scholarly:    ['library', 'farm', 'town', 'mine', 'market', 'workshop'],
+    peaceful:     ['farm', 'town', 'library', 'market', 'harbor', 'temple'],
+    expansionist: ['farm', 'mine', 'barracks', 'town', 'wall', 'workshop'],
+    isolationist: ['wall', 'farm', 'mine', 'library', 'town', 'watchtower'],
+    diplomatic:   ['town', 'market', 'farm', 'library', 'harbor', 'temple', 'palace'],
   };
 
   const allPri = [...priorities, ...(traitPri[k.trait] || ['farm', 'mine', 'market'])];
+  const buildCosts: Record<StructureType, {g:number;m:number}> = {
+    farm:       {g:5,  m:10}, barracks:   {g:15, m:20}, wall:      {g:10, m:25},
+    fortress:   {g:30, m:40}, town:       {g:20, m:30}, mine:      {g:15, m:15},
+    library:    {g:25, m:20}, market:     {g:20, m:15}, harbor:    {g:25, m:20},
+    temple:     {g:35, m:25}, watchtower: {g:12, m:18}, palace:    {g:50, m:50},
+    workshop:   {g:20, m:20},
+  };
   const buildable = allPri.find(type => {
-    const costs: Record<StructureType, {g:number;m:number}> = {
-      farm:     {g:5,  m:10}, barracks: {g:15, m:20}, wall:    {g:10, m:25},
-      fortress: {g:30, m:40}, town:     {g:20, m:30}, mine:    {g:15, m:15},
-      library:  {g:25, m:20}, market:   {g:20, m:15}, harbor:  {g:25, m:20},
-    };
-    return k.resources.gold >= costs[type].g && k.resources.materials >= costs[type].m;
+    const c = buildCosts[type];
+    return c && k.resources.gold >= c.g && k.resources.materials >= c.m;
   });
   if (!buildable) return;
 
-  const costs: Record<StructureType, {g:number;m:number}> = {
-    farm:     {g:5,  m:10}, barracks: {g:15, m:20}, wall:    {g:10, m:25},
-    fortress: {g:30, m:40}, town:     {g:20, m:30}, mine:    {g:15, m:15},
-    library:  {g:25, m:20}, market:   {g:20, m:15}, harbor:  {g:25, m:20},
-  };
+  const costs = buildCosts;
 
   const preferBiome: Partial<Record<StructureType, string[]>> = {
-    farm: ['plains', 'forest'], mine: ['mountains', 'desert'], harbor: ['water'],
+    farm: ['plains', 'forest'], mine: ['mountains', 'desert', 'volcanic'], harbor: ['water'],
+    watchtower: ['mountains', 'tundra', 'highlands'],
   };
 
   const preferred = preferBiome[buildable];
@@ -560,6 +563,7 @@ function conductDiplomacy(k: Kingdom, all: Kingdom[], cells: Cell[][], events: G
 function kingdoms_find(all: Kingdom[], id: string): Kingdom | undefined { return all.find(k => k.id === id); }
 
 function conductWarfare(k: Kingdom, all: Kingdom[], cells: Cell[][], events: GameEvent[], turn: number): void {
+  if ((k.divineShield ?? 0) > 0) return;
   const aggression = k.personality.aggression / 100;
   const warChance = aggression * (k.trait === 'militarist' ? 0.2 : k.trait === 'aggressive' ? 0.15 : 0.1);
   if (!chance(warChance)) return;
@@ -567,6 +571,7 @@ function conductWarfare(k: Kingdom, all: Kingdom[], cells: Cell[][], events: Gam
 
   const target = selectWarTarget(k, all, cells);
   if (!target) return;
+  if ((target.divineShield ?? 0) > 0) return;
 
   const relStatus = getRelationStatus(k, target.id);
 
@@ -706,10 +711,11 @@ function checkKingdomHealth(k: Kingdom, cells: Cell[][], all: Kingdom[], events:
 
 function triggerRandomEvent(kingdoms: Kingdom[], cells: Cell[][], events: GameEvent[], turn: number): void {
   if (kingdoms.length === 0) return;
+  const _rW = (cells[0]?.length ?? 32) - 2, _rH = cells.length - 2;
   const pool = [
     // Wildfire
     () => {
-      const x = rng(1, MAP_WIDTH-2), y = rng(1, MAP_HEIGHT-2);
+      const x = rng(1, _rW), y = rng(1, _rH);
       const affected = getAdjacentCells(x, y, cells).filter(c => c.kingdomId && c.biome !== 'water');
       if (affected.length > 0) {
         affected.forEach(c => { c.structure = null; c.resources.food = Math.max(0, c.resources.food - 5); });
@@ -728,7 +734,7 @@ function triggerRandomEvent(kingdoms: Kingdom[], cells: Cell[][], events: GameEv
     },
     // Gold discovery
     () => {
-      const x = rng(1, MAP_WIDTH-2), y = rng(1, MAP_HEIGHT-2);
+      const x = rng(1, _rW), y = rng(1, _rH);
       cells[y][x].resources.gold += rng(15, 40);
       cells[y][x].resources.materials += rng(10, 25);
       const k = kingdoms.find(k => k.id === cells[y][x].kingdomId);
@@ -744,7 +750,7 @@ function triggerRandomEvent(kingdoms: Kingdom[], cells: Cell[][], events: GameEv
     },
     // Earthquake
     () => {
-      const x = rng(1, MAP_WIDTH-2), y = rng(1, MAP_HEIGHT-2);
+      const x = rng(1, _rW), y = rng(1, _rH);
       const affected = getAdjacentCells(x, y, cells);
       affected.forEach(c => {
         c.structure = null;
@@ -916,7 +922,7 @@ export function applyGodPower(state: GameState, power: string, x: number, y: num
         if (kingdom) {
           const toRaze = kingdom.territory.slice(0, 5);
           toRaze.forEach(({ x, y }) => { cells[y][x].structure = null; });
-          kingdom.structures = { farm: 0, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0 };
+          kingdom.structures = { farm: 0, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0, temple: 0, watchtower: 0, palace: 0, workshop: 0 };
           kingdom.stats.happiness = clamp(kingdom.stats.happiness - 30, 0, 100);
           kingdom.stats.economy = clamp(kingdom.stats.economy - 25, 0, 100);
           newEvents.push(makeEvent(state.turn, 'god', `Divine fury razes all of ${kingdom.name}'s cities to ashes!`, [kingdom.id]));
@@ -999,7 +1005,7 @@ export function applyGodPower(state: GameState, power: string, x: number, y: num
       break;
     case 'spawn_kingdom':
       if (cell && cell.biome !== 'water' && !cell.kingdomId) {
-        const names = ['Valdris', 'Morveth', 'Sunhaven', 'Drakshire', 'Ironpeak', 'Crystalmere', 'Ashveil', 'Stormgate'];
+        const names = ['Valdris', 'Morveth', 'Sunhaven', 'Drakshire', 'Ironpeak', 'Crystalmere', 'Ashveil', 'Stormgate', 'Golvrath', 'Emberholt'];
         const traits: KingdomTrait[] = ['aggressive', 'peaceful', 'merchant', 'scholarly', 'expansionist', 'militarist'];
         const colors = ['#ff6b35', '#c0392b', '#8e44ad', '#16a085', '#d35400', '#2980b9'];
         const symbols = ['🌟', '⚔', '🏹', '🛡', '🔱', '🌊'];
@@ -1014,8 +1020,8 @@ export function applyGodPower(state: GameState, power: string, x: number, y: num
           stats: { population: 1200, military: 25, economy: 35, happiness: 65, technology: 15, culture: 5 },
           resources: { food: 120, gold: 60, materials: 60 },
           territory: [{ x, y }], capitalX: x, capitalY: y, relations: [], isAlive: true, turnsAlive: 0,
-          structures: { farm: 1, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0 },
-          pendingActions: [], prophecyBonus: null,
+          structures: { farm: 1, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0, temple: 0, watchtower: 0, palace: 0, workshop: 0 },
+          pendingActions: [], prophecyBonus: null, divineShield: 0,
         };
         kingdoms.forEach(k => {
           if (k.isAlive) {
@@ -1028,6 +1034,172 @@ export function applyGodPower(state: GameState, power: string, x: number, y: num
         newEvents.push(makeEvent(state.turn, 'god', `By divine will, the Kingdom of ${name} rises! Their ${trait} nature will shape their destiny.`, [newKingdom.id]));
       }
       break;
+
+    case 'divine_shield':
+      if (kingdom) {
+        kingdom.divineShield = 15;
+        kingdom.stats.happiness = clamp(kingdom.stats.happiness + 15, 0, 100);
+        newEvents.push(makeEvent(state.turn, 'god', `A divine aegis descends on ${kingdom.name}! For 15 turns they are shielded from war!`, [kingdom.id]));
+      }
+      break;
+
+    case 'golden_age':
+      if (kingdom) {
+        kingdom.stats.economy  = clamp(kingdom.stats.economy  + 30, 0, 100);
+        kingdom.stats.happiness= clamp(kingdom.stats.happiness+ 25, 0, 100);
+        kingdom.stats.culture  = clamp(kingdom.stats.culture  + 20, 0, 100);
+        kingdom.resources.gold += 120;
+        kingdom.resources.food += 80;
+        kingdom.stats.population = Math.floor(kingdom.stats.population * 1.2);
+        newEvents.push(makeEvent(state.turn, 'god', `A Golden Age descends upon ${kingdom.name}! Culture and prosperity flourish!`, [kingdom.id]));
+      }
+      break;
+
+    case 'age_of_heroes':
+      if (kingdom) {
+        kingdom.stats.military  = clamp(kingdom.stats.military  + 45, 0, 100);
+        kingdom.stats.culture   = clamp(kingdom.stats.culture   + 15, 0, 100);
+        kingdom.stats.happiness = clamp(kingdom.stats.happiness + 10, 0, 100);
+        kingdom.structures.barracks = (kingdom.structures.barracks || 0) + 2;
+        newEvents.push(makeEvent(state.turn, 'god', `Legendary heroes arise in ${kingdom.name}! Their armies become unstoppable!`, [kingdom.id]));
+      }
+      break;
+
+    case 'mass_migration':
+      if (kingdom) {
+        const migrants = rng(800, 2500);
+        kingdom.stats.population += migrants;
+        kingdom.resources.food = Math.max(0, kingdom.resources.food - 30);
+        kingdom.stats.happiness = clamp(kingdom.stats.happiness - 5, 0, 100);
+        newEvents.push(makeEvent(state.turn, 'god', `${migrants.toLocaleString()} settlers flood into ${kingdom.name} by divine guidance!`, [kingdom.id]));
+      }
+      break;
+
+    case 'flood':
+      if (cell) {
+        const toFlood = [cell, ...adjCells.slice(0, 5)];
+        toFlood.forEach(c => {
+          if (c.biome !== 'mountains') {
+            c.structure = null;
+            c.isRuins = false;
+            const oldBiome = c.biome;
+            c.biome = 'water';
+            if (c.kingdomId) {
+              const k = kingdoms.find(k => k.id === c.kingdomId);
+              if (k) {
+                k.territory = k.territory.filter(t => !(t.x === c.x && t.y === c.y));
+                k.stats.happiness = clamp(k.stats.happiness - 12, 0, 100);
+                k.stats.population = Math.floor(k.stats.population * (oldBiome === 'plains' ? 0.88 : 0.95));
+              }
+              c.kingdomId = null;
+            }
+          }
+        });
+        const affIds = [...new Set(toFlood.map(c => c.kingdomId).filter(Boolean))] as string[];
+        newEvents.push(makeEvent(state.turn, 'god', `A divine flood submerges the lands near (${x},${y})! Kingdoms are swept away!`, affIds));
+      }
+      break;
+
+    case 'volcano':
+      if (cell) {
+        const blast = [cell, ...adjCells];
+        blast.forEach((c, idx) => {
+          c.structure = null;
+          c.isRuins = false;
+          c.biome = idx === 0 ? 'volcanic' : (chance(0.5) ? 'volcanic' : 'mountains');
+          c.resources = { food: 0, gold: idx < 3 ? rng(4, 8) : rng(2, 5), materials: rng(5, 10) };
+          if (c.kingdomId) {
+            const k = kingdoms.find(k => k.id === c.kingdomId);
+            if (k) {
+              k.territory = k.territory.filter(t => !(t.x === c.x && t.y === c.y));
+              k.stats.population = Math.floor(k.stats.population * 0.7);
+              k.stats.happiness = clamp(k.stats.happiness - 40, 0, 100);
+              k.stats.military = clamp(k.stats.military - 25, 0, 100);
+            }
+            c.kingdomId = null;
+          }
+        });
+        const volIds = [...new Set(blast.map(c => c.kingdomId).filter(Boolean))] as string[];
+        newEvents.push(makeEvent(state.turn, 'god', `A volcano erupts at (${x},${y})! Lava engulfs everything for miles around!`, volIds));
+      }
+      break;
+
+    case 'corruption':
+      if (kingdom) {
+        kingdom.personality.loyalty    = Math.max(0, kingdom.personality.loyalty    - 30);
+        kingdom.personality.aggression = Math.min(100, kingdom.personality.aggression + 25);
+        kingdom.stats.economy   = clamp(kingdom.stats.economy   - 20, 0, 100);
+        kingdom.stats.happiness = clamp(kingdom.stats.happiness - 25, 0, 100);
+        const others = kingdoms.filter(k => k.id !== kingdom.id && k.isAlive);
+        if (others.length > 0) {
+          const target = others[rng(0, others.length - 1)];
+          setRelation(kingdom, target.id, { status: 'enemy', trustLevel: 5, atWarSince: 0 });
+          setRelation(target, kingdom.id, { status: 'enemy', trustLevel: 5, atWarSince: 0 });
+        }
+        newEvents.push(makeEvent(state.turn, 'god', `Dark forces corrupt ${kingdom.name}'s leadership! Civil strife and new wars erupt!`, [kingdom.id]));
+      }
+      break;
+
+    case 'time_warp':
+      kingdoms.filter(k => k.isAlive).forEach(k => {
+        k.resources.food      = Math.max(0, k.resources.food      + rng(-20, 40));
+        k.resources.gold     += rng(10, 50);
+        k.resources.materials+= rng(5, 30);
+        k.stats.population   += rng(100, 600);
+        k.stats.technology    = clamp(k.stats.technology + rng(1, 5), 0, 100);
+        k.stats.culture       = clamp(k.stats.culture    + rng(1, 4), 0, 100);
+        k.turnsAlive         += 8;
+        if (k.prophecyBonus) k.prophecyBonus.turnsLeft = Math.max(0, k.prophecyBonus.turnsLeft - 8);
+        if (k.divineShield > 0) k.divineShield = Math.max(0, k.divineShield - 8);
+      });
+      newEvents.push(makeEvent(state.turn, 'god', `The gods warp time itself — 8 turns pass in an instant!`, []));
+      break;
+
+    case 'divine_betrayal':
+      if (kingdom) {
+        let broke = 0;
+        kingdoms.forEach(k => {
+          if (k.id === kingdom.id) return;
+          const r1 = k.relations.find(r => r.kingdomId === kingdom.id);
+          const r2 = kingdom.relations.find(r => r.kingdomId === k.id);
+          if (r1 && r1.pact !== 'none') {
+            r1.pact = 'none'; r1.pactTurnsLeft = 0; r1.trustLevel = Math.max(0, r1.trustLevel - 30);
+            if (r2) { r2.pact = 'none'; r2.pactTurnsLeft = 0; r2.trustLevel = Math.max(0, r2.trustLevel - 30); }
+            broke++;
+          }
+        });
+        kingdom.personality.loyalty = Math.max(0, kingdom.personality.loyalty - 20);
+        newEvents.push(makeEvent(state.turn, 'god', `Divine treachery strikes ${kingdom.name}! ${broke} pacts shattered — allies become strangers!`, [kingdom.id]));
+      }
+      break;
+
+    case 'create_ruins':
+      if (cell && !cell.isCapital) {
+        cell.isRuins = true;
+        cell.structure = null;
+        cell.kingdomId = null;
+        cell.resources.gold += rng(80, 200);
+        cell.resources.materials += rng(60, 150);
+        cell.resources.food += rng(20, 60);
+        if (cell.biome === 'water') cell.biome = 'plains';
+        newEvents.push(makeEvent(state.turn, 'god', `Ancient ruins rise at (${x},${y})! Kingdoms race to excavate their treasures!`, []));
+      }
+      break;
+
+    case 'convert_biome': {
+      if (cell) {
+        const biomes: Array<'plains' | 'forest' | 'desert' | 'tundra' | 'swamp'> = ['plains', 'forest', 'desert', 'tundra', 'swamp'];
+        const newBiome = biomes[rng(0, biomes.length - 1)];
+        cell.biome = newBiome;
+        cell.resources = {
+          food:      newBiome === 'plains' ? 5 : newBiome === 'forest' ? 3 : newBiome === 'swamp' ? 3 : 1,
+          gold:      newBiome === 'desert' ? 6 : 2,
+          materials: newBiome === 'forest' ? 5 : newBiome === 'swamp' ? 4 : 2,
+        };
+        newEvents.push(makeEvent(state.turn, 'god', `Divine power reshapes (${x},${y}) into ${newBiome}!`, []));
+      }
+      break;
+    }
   }
 
   return { cells, kingdoms, events: [...newEvents, ...state.events].slice(0, 200) };

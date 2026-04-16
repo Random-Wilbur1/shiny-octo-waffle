@@ -1,10 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useGameStore } from '../engine/gameStore';
-import { KINGDOM_COLORS, KINGDOM_SYMBOLS, TRAIT_DESCRIPTIONS, DEFAULT_KINGDOMS } from '../engine/constants';
-import type { KingdomTrait, KingdomConfig } from '../engine/types';
+import { KINGDOM_COLORS, KINGDOM_SYMBOLS, TRAIT_DESCRIPTIONS, DEFAULT_KINGDOMS, MAP_SIZE_PRESETS, TERRAIN_PRESETS } from '../engine/constants';
+import type { KingdomTrait, KingdomConfig, TerrainType, MapSizeKey } from '../engine/types';
 import { parsePromptToPersonality, describePersonality, type ParsedPrompt } from '../engine/promptParser';
 
 const TRAITS: KingdomTrait[] = ['aggressive', 'peaceful', 'merchant', 'scholarly', 'expansionist', 'isolationist', 'militarist', 'diplomatic'];
+const SIZE_KEYS: MapSizeKey[] = ['small', 'medium', 'large', 'huge'];
+const TERRAIN_KEYS: TerrainType[] = ['standard', 'archipelago', 'continental', 'desert', 'frozen', 'highland', 'lush'];
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -29,11 +31,7 @@ function BehaviorPromptEditor({ kingdom, idx, updateKingdom }: {
     updateKingdom(idx, { behaviorPrompt: debouncedPrompt, personalityOverride: result.hasContent ? result.personality : {} });
   }, [debouncedPrompt]);
 
-  const personaBarColor = (v: number) => {
-    if (v < 35) return '#4ade80';
-    if (v > 65) return '#f87171';
-    return '#fbbf24';
-  };
+  const personaBarColor = (v: number) => v < 35 ? '#4ade80' : v > 65 ? '#f87171' : '#fbbf24';
 
   return (
     <div style={{ marginTop: '12px' }}>
@@ -55,15 +53,8 @@ function BehaviorPromptEditor({ kingdom, idx, updateKingdom }: {
         }}
       />
       {parsed.hasContent && (
-        <div style={{
-          marginTop: '8px', padding: '10px 12px',
-          background: 'rgba(168, 85, 247, 0.08)',
-          border: '1px solid rgba(168, 85, 247, 0.25)',
-          borderRadius: '7px',
-        }}>
-          <div style={{ fontSize: '10px', color: '#c084fc', fontWeight: 700, letterSpacing: '0.06em', marginBottom: '8px' }}>
-            🧠 AI INTERPRETATION
-          </div>
+        <div style={{ marginTop: '8px', padding: '10px 12px', background: 'rgba(168,85,247,0.08)', border: '1px solid rgba(168,85,247,0.25)', borderRadius: '7px' }}>
+          <div style={{ fontSize: '10px', color: '#c084fc', fontWeight: 700, letterSpacing: '0.06em', marginBottom: '8px' }}>🧠 AI INTERPRETATION</div>
           <div style={{ display: 'grid', gap: '5px' }}>
             {parsed.summary.map(s => (
               <div key={s.dimension} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -90,16 +81,23 @@ export function SetupScreen() {
   const { setupConfig, setSetupConfig, startGame } = useGameStore();
   const [editingKingdom, setEditingKingdom] = useState<number | null>(null);
 
+  const currentSizeKey: MapSizeKey = (() => {
+    for (const k of SIZE_KEYS) {
+      const p = MAP_SIZE_PRESETS[k];
+      if (p.width === setupConfig.mapWidth && p.height === setupConfig.mapHeight) return k;
+    }
+    return 'medium';
+  })();
+
   const addKingdom = () => {
     if (setupConfig.kingdoms.length >= 8) return;
     const idx = setupConfig.kingdoms.length;
-    const newKingdom: KingdomConfig = {
+    setSetupConfig({ kingdoms: [...setupConfig.kingdoms, {
       name: `Kingdom ${idx + 1}`, trait: 'peaceful',
       color: KINGDOM_COLORS[idx % KINGDOM_COLORS.length],
       symbol: KINGDOM_SYMBOLS[idx % KINGDOM_SYMBOLS.length],
       startX: 0, startY: 0,
-    };
-    setSetupConfig({ kingdoms: [...setupConfig.kingdoms, newKingdom] });
+    }]});
   };
 
   const removeKingdom = (idx: number) => {
@@ -118,9 +116,18 @@ export function SetupScreen() {
     outline: 'none', boxSizing: 'border-box', fontFamily: 'Georgia, serif',
   };
 
+  const chipStyle = (active: boolean, accentColor?: string): React.CSSProperties => ({
+    padding: '7px 12px', borderRadius: '7px', cursor: 'pointer', fontSize: '11px', fontWeight: 600,
+    border: `1px solid ${active ? (accentColor ?? 'hsl(40, 85%, 55%)') : 'hsl(220, 15%, 22%)'}`,
+    background: active ? (accentColor ? accentColor + '22' : 'rgba(251,191,36,0.1)') : 'hsl(220, 15%, 14%)',
+    color: active ? (accentColor ?? 'hsl(40, 85%, 70%)') : 'hsl(45, 15%, 50%)',
+    transition: 'all 0.12s',
+  });
+
   return (
     <div style={{ minHeight: '100vh', background: 'hsl(220, 20%, 6%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div style={{ maxWidth: '760px', width: '100%' }}>
+      <div style={{ maxWidth: '780px', width: '100%' }}>
+
         <div style={{ textAlign: 'center', marginBottom: '36px' }}>
           <div style={{ fontSize: '44px', marginBottom: '10px' }}>⚡</div>
           <h1 style={{ fontSize: '32px', fontWeight: 700, color: 'hsl(45, 80%, 70%)', marginBottom: '8px', letterSpacing: '0.05em', fontFamily: 'Georgia, serif' }}>
@@ -139,6 +146,51 @@ export function SetupScreen() {
             placeholder="World name..."
             style={{ ...inputStyle, fontSize: '16px', padding: '12px 16px' }}
           />
+        </div>
+
+        <div style={{ background: 'hsl(220, 18%, 10%)', border: '1px solid hsl(220, 15%, 20%)', borderRadius: '12px', padding: '24px', marginBottom: '16px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'hsl(45, 50%, 75%)', marginBottom: '16px', letterSpacing: '0.05em' }}>🗺 World Size</h2>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {SIZE_KEYS.map(key => {
+              const preset = MAP_SIZE_PRESETS[key];
+              const isActive = currentSizeKey === key;
+              return (
+                <button key={key} onClick={() => setSetupConfig({ mapWidth: preset.width, mapHeight: preset.height })}
+                  style={{ ...chipStyle(isActive), display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '10px 14px', gap: '2px', background: 'none', fontFamily: 'Georgia, serif' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: isActive ? 'hsl(40, 85%, 70%)' : 'hsl(45, 20%, 65%)', ...(isActive ? { borderBottom: '1px solid hsl(40,85%,55%)' } : {}) }}>
+                    {preset.label}
+                  </span>
+                  <span style={{ fontSize: '10px', color: 'hsl(45, 10%, 45%)' }}>{preset.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ background: 'hsl(220, 18%, 10%)', border: '1px solid hsl(220, 15%, 20%)', borderRadius: '12px', padding: '24px', marginBottom: '16px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'hsl(45, 50%, 75%)', marginBottom: '16px', letterSpacing: '0.05em' }}>⛰ Terrain Type</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '8px' }}>
+            {TERRAIN_KEYS.map(key => {
+              const preset = TERRAIN_PRESETS[key];
+              const isActive = setupConfig.terrainType === key;
+              return (
+                <button key={key} onClick={() => setSetupConfig({ terrainType: key })}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px',
+                    borderRadius: '8px', cursor: 'pointer', fontFamily: 'Georgia, serif',
+                    border: `1px solid ${isActive ? 'hsl(40, 85%, 55%)' : 'hsl(220, 15%, 22%)'}`,
+                    background: isActive ? 'rgba(251,191,36,0.08)' : 'hsl(220, 15%, 14%)',
+                    textAlign: 'left',
+                  }}>
+                  <span style={{ fontSize: '20px', flexShrink: 0 }}>{preset.icon}</span>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: isActive ? 'hsl(40, 85%, 70%)' : 'hsl(45, 20%, 70%)' }}>{preset.label}</div>
+                    <div style={{ fontSize: '10px', color: 'hsl(45, 10%, 45%)', marginTop: '1px' }}>{preset.desc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div style={{ background: 'hsl(220, 18%, 10%)', border: '1px solid hsl(220, 15%, 20%)', borderRadius: '12px', padding: '24px', marginBottom: '20px' }}>
@@ -161,10 +213,8 @@ export function SetupScreen() {
                 border: `1px solid ${editingKingdom === idx ? k.color + '55' : 'hsl(220, 15%, 20%)'}`,
                 borderRadius: '8px', overflow: 'hidden',
               }}>
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', cursor: 'pointer' }}
-                  onClick={() => setEditingKingdom(editingKingdom === idx ? null : idx)}
-                >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', cursor: 'pointer' }}
+                  onClick={() => setEditingKingdom(editingKingdom === idx ? null : idx)}>
                   <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: k.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', flexShrink: 0 }}>
                     {k.symbol}
                   </div>
@@ -172,9 +222,7 @@ export function SetupScreen() {
                     <div style={{ fontWeight: 600, color: 'hsl(45, 30%, 90%)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       {k.name}
                       {k.behaviorPrompt && k.personalityOverride && Object.keys(k.personalityOverride).length > 0 && (
-                        <span style={{ fontSize: '10px', color: '#c084fc', padding: '1px 5px', background: 'rgba(168,85,247,0.12)', borderRadius: '3px' }}>
-                          🤖 AI
-                        </span>
+                        <span style={{ fontSize: '10px', color: '#c084fc', padding: '1px 5px', background: 'rgba(168,85,247,0.12)', borderRadius: '3px' }}>🤖 AI</span>
                       )}
                     </div>
                     <div style={{ color: 'hsl(45, 15%, 50%)', fontSize: '10px', textTransform: 'capitalize', marginTop: '1px' }}>{k.trait}</div>
@@ -182,12 +230,8 @@ export function SetupScreen() {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <span style={{ color: 'hsl(45, 15%, 40%)', fontSize: '11px' }}>{editingKingdom === idx ? '▲' : '▼'}</span>
                     {setupConfig.kingdoms.length > 2 && (
-                      <button
-                        onClick={e => { e.stopPropagation(); removeKingdom(idx); }}
-                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px', padding: '0 4px', lineHeight: 1 }}
-                      >
-                        ×
-                      </button>
+                      <button onClick={e => { e.stopPropagation(); removeKingdom(idx); }}
+                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px', padding: '0 4px', lineHeight: 1 }}>×</button>
                     )}
                   </div>
                 </div>
@@ -207,11 +251,9 @@ export function SetupScreen() {
                         </select>
                       </div>
                     </div>
-
                     <div style={{ color: 'hsl(45, 15%, 48%)', fontSize: '11px', background: 'hsl(220, 15%, 11%)', padding: '7px 10px', borderRadius: '5px', marginBottom: '10px', lineHeight: 1.5 }}>
                       {TRAIT_DESCRIPTIONS[k.trait]}
                     </div>
-
                     <div style={{ marginBottom: '10px' }}>
                       <label style={{ display: 'block', color: 'hsl(45, 15%, 55%)', fontSize: '11px', marginBottom: '6px', letterSpacing: '0.05em' }}>COLOR</label>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -221,8 +263,7 @@ export function SetupScreen() {
                         ))}
                       </div>
                     </div>
-
-                    <div style={{ marginBottom: '0' }}>
+                    <div>
                       <label style={{ display: 'block', color: 'hsl(45, 15%, 55%)', fontSize: '11px', marginBottom: '6px', letterSpacing: '0.05em' }}>SYMBOL</label>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {KINGDOM_SYMBOLS.map(symbol => (
@@ -233,7 +274,6 @@ export function SetupScreen() {
                         ))}
                       </div>
                     </div>
-
                     <BehaviorPromptEditor kingdom={k} idx={idx} updateKingdom={updateKingdom} />
                   </div>
                 )}
@@ -257,7 +297,7 @@ export function SetupScreen() {
         </button>
 
         <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '11px', color: 'hsl(45, 15%, 35%)' }}>
-          Map seed is randomized each game · {setupConfig.kingdoms.length} kingdoms · up to 8 supported
+          {MAP_SIZE_PRESETS[currentSizeKey].label} map · {setupConfig.terrainType} terrain · {setupConfig.kingdoms.length} kingdoms · Map seed is randomized each game
         </div>
       </div>
     </div>

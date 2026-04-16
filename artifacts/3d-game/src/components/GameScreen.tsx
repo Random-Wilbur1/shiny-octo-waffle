@@ -225,7 +225,7 @@ export function GameScreen() {
             <ZoomControls />
           </div>
 
-          <div style={{ position: 'absolute', bottom: '12px', right: '12px', display: 'flex', gap: '6px', flexWrap: 'wrap', maxWidth: '200px', justifyContent: 'flex-end' }}>
+          <div style={{ position: 'absolute', bottom: '12px', right: '12px', display: 'flex', gap: '6px', flexWrap: 'wrap', maxWidth: '220px', justifyContent: 'flex-end' }}>
             {[
               { color: '#4a7c3f', label: 'Plains' },
               { color: '#2d5a27', label: 'Forest' },
@@ -233,6 +233,8 @@ export function GameScreen() {
               { color: '#1a4a6b', label: 'Water' },
               { color: '#8b7355', label: 'Desert' },
               { color: '#6b7b8b', label: 'Tundra' },
+              { color: '#3d5a3e', label: 'Swamp' },
+              { color: '#5a2a1a', label: 'Volcanic' },
             ].map(item => (
               <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                 <div style={{ width: '9px', height: '9px', background: item.color, borderRadius: '2px' }} />

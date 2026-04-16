@@ -5,11 +5,15 @@ import { tickSimulation, applyGodPower, generatePersonality } from './simulation
 import { DEFAULT_KINGDOMS, MAP_WIDTH, MAP_HEIGHT, TICK_SPEEDS } from './constants';
 
 function createInitialState(config: WorldConfig, seed: number): GameState {
-  const cells = generateMap(seed);
+  const mapW = config.mapWidth  || MAP_WIDTH;
+  const mapH = config.mapHeight || MAP_HEIGHT;
+  const terrain = config.terrainType || 'standard';
+
+  const cells = generateMap(seed, mapW, mapH, terrain);
   const positions = findStartPositions(cells, config.kingdoms.length);
 
   const kingdoms = config.kingdoms.map((kc, i) => {
-    const pos = positions[i] ?? { x: Math.floor(Math.random() * MAP_WIDTH), y: Math.floor(Math.random() * MAP_HEIGHT) };
+    const pos = positions[i] ?? { x: Math.floor(Math.random() * mapW), y: Math.floor(Math.random() * mapH) };
     cells[pos.y][pos.x].kingdomId = `k-${i}`;
     cells[pos.y][pos.x].isCapital = true;
 
@@ -17,8 +21,10 @@ function createInitialState(config: WorldConfig, seed: number): GameState {
     const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
     for (const [dx, dy] of dirs) {
       const nx = pos.x + dx, ny = pos.y + dy;
-      if (nx >= 0 && nx < MAP_WIDTH && ny >= 0 && ny < MAP_HEIGHT
-        && !cells[ny][nx].kingdomId && cells[ny][nx].biome !== 'water' && cells[ny][nx].biome !== 'mountains') {
+      if (nx >= 0 && nx < mapW && ny >= 0 && ny < mapH
+        && !cells[ny][nx].kingdomId
+        && cells[ny][nx].biome !== 'water'
+        && cells[ny][nx].biome !== 'mountains') {
         cells[ny][nx].kingdomId = `k-${i}`;
         startingCells.push({ x: nx, y: ny });
       }
@@ -26,34 +32,33 @@ function createInitialState(config: WorldConfig, seed: number): GameState {
 
     return {
       id: `k-${i}`,
-      name: kc.name,
-      color: kc.color,
-      symbol: kc.symbol,
-      trait: kc.trait,
+      name:    kc.name,
+      color:   kc.color,
+      symbol:  kc.symbol,
+      trait:   kc.trait,
       personality: { ...generatePersonality(kc.trait), ...(kc.personalityOverride ?? {}) },
-      memory: { attackedBy: [], helpedBy: [], betrayedBy: [], tributePaidTo: [] },
+      memory:  { attackedBy: [], helpedBy: [], betrayedBy: [], tributePaidTo: [] },
       stats: {
         population: 1000 + Math.floor(Math.random() * 500),
-        military: 20 + Math.floor(Math.random() * 20),
-        economy: 25 + Math.floor(Math.random() * 20),
-        happiness: 55 + Math.floor(Math.random() * 20),
-        technology: 5 + Math.floor(Math.random() * 10),
-        culture: 0,
+        military:   20   + Math.floor(Math.random() * 20),
+        economy:    25   + Math.floor(Math.random() * 20),
+        happiness:  55   + Math.floor(Math.random() * 20),
+        technology:  5   + Math.floor(Math.random() * 10),
+        culture:     0,
       },
       resources: {
-        food: 80 + Math.floor(Math.random() * 40),
-        gold: 40 + Math.floor(Math.random() * 30),
+        food:      80 + Math.floor(Math.random() * 40),
+        gold:      40 + Math.floor(Math.random() * 30),
         materials: 30 + Math.floor(Math.random() * 30),
       },
       territory: startingCells,
-      capitalX: pos.x,
-      capitalY: pos.y,
+      capitalX: pos.x, capitalY: pos.y,
       relations: [],
-      isAlive: true,
-      turnsAlive: 0,
-      structures: { farm: 1, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0 },
+      isAlive: true, turnsAlive: 0,
+      structures: { farm: 1, barracks: 0, wall: 0, fortress: 0, town: 0, mine: 0, library: 0, market: 0, harbor: 0, temple: 0, watchtower: 0, palace: 0, workshop: 0 },
       pendingActions: [],
       prophecyBonus: null,
+      divineShield: 0,
     };
   });
 
@@ -65,20 +70,14 @@ function createInitialState(config: WorldConfig, seed: number): GameState {
 
   return {
     config,
-    turn: 0,
-    cells,
-    kingdoms,
+    turn: 0, cells, kingdoms,
     events: [{
       id: 'evt-start', turn: 0, type: 'general',
       message: `The world of ${config.worldName} has awakened. ${kingdoms.length} kingdoms stir, each with their own ambitions...`,
       kingdomIds: [], timestamp: new Date(),
     }],
-    running: false,
-    speed: 2,
-    selectedKingdomId: null,
-    selectedCell: null,
-    activePower: null,
-    mapSeed: seed,
+    running: false, speed: 2,
+    selectedKingdomId: null, selectedCell: null, activePower: null, mapSeed: seed,
   };
 }
 
@@ -98,7 +97,9 @@ interface GameStore extends GameState {
 }
 
 const defaultSetupConfig: WorldConfig = {
-  worldName: 'Aethermoor', mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
+  worldName: 'Aethermoor',
+  mapWidth: MAP_WIDTH, mapHeight: MAP_HEIGHT,
+  terrainType: 'standard',
   kingdoms: DEFAULT_KINGDOMS.map(k => ({ ...k, startX: 0, startY: 0 })),
 };
 
@@ -131,7 +132,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { activePower } = get();
     if (!activePower) return;
     const updates = applyGodPower(get(), activePower, x, y, targetKingdomId);
-    set({ ...updates as Partial<GameStore>, activePower: null });
+    set({ ...(updates as Partial<GameStore>), activePower: null });
   },
 
   resetGame: () => set({ phase: 'setup', running: false, activePower: null }),

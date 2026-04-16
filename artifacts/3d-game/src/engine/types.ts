@@ -1,12 +1,16 @@
-export type Biome = 'plains' | 'forest' | 'mountains' | 'water' | 'desert' | 'tundra';
+export type Biome = 'plains' | 'forest' | 'mountains' | 'water' | 'desert' | 'tundra' | 'swamp' | 'volcanic';
 
 export type KingdomTrait = 'aggressive' | 'peaceful' | 'merchant' | 'scholarly' | 'expansionist' | 'isolationist' | 'militarist' | 'diplomatic';
 
-export type StructureType = 'farm' | 'barracks' | 'wall' | 'town' | 'mine' | 'library' | 'market' | 'fortress' | 'harbor';
+export type StructureType = 'farm' | 'barracks' | 'wall' | 'town' | 'mine' | 'library' | 'market' | 'fortress' | 'harbor' | 'temple' | 'watchtower' | 'palace' | 'workshop';
 
 export type EventType = 'war' | 'peace' | 'alliance' | 'betrayal' | 'disaster' | 'discovery' | 'rebellion' | 'god' | 'general' | 'diplomacy' | 'trade';
 
 export type DiplomaticPact = 'none' | 'trade' | 'non_aggression' | 'defensive';
+
+export type TerrainType = 'standard' | 'archipelago' | 'continental' | 'desert' | 'frozen' | 'highland' | 'lush';
+
+export type MapSizeKey = 'small' | 'medium' | 'large' | 'huge';
 
 export type GodPower =
   | 'spawn_resources'
@@ -29,7 +33,18 @@ export type GodPower =
   | 'gold_rush'
   | 'summon_beast'
   | 'divine_prophecy'
-  | 'raze_city';
+  | 'raze_city'
+  | 'divine_shield'
+  | 'golden_age'
+  | 'age_of_heroes'
+  | 'flood'
+  | 'volcano'
+  | 'corruption'
+  | 'time_warp'
+  | 'divine_betrayal'
+  | 'create_ruins'
+  | 'convert_biome'
+  | 'mass_migration';
 
 export interface Cell {
   x: number;
@@ -44,6 +59,7 @@ export interface Cell {
   };
   isCapital: boolean;
   hasCreature: boolean;
+  isRuins: boolean;
 }
 
 export interface Relation {
@@ -102,6 +118,7 @@ export interface Kingdom {
   structures: Record<StructureType, number>;
   pendingActions: string[];
   prophecyBonus: { stat: string; amount: number; turnsLeft: number } | null;
+  divineShield: number;
 }
 
 export interface GameEvent {
@@ -117,6 +134,7 @@ export interface WorldConfig {
   worldName: string;
   mapWidth: number;
   mapHeight: number;
+  terrainType: TerrainType;
   kingdoms: KingdomConfig[];
 }
 
