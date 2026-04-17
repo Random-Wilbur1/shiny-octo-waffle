@@ -1200,6 +1200,117 @@ export function applyGodPower(state: GameState, power: string, x: number, y: num
       }
       break;
     }
+
+    case 'ice_storm': {
+      const iceTargets = [cell, ...adjCells].filter(c => c && c.biome !== 'water');
+      iceTargets.forEach(c => {
+        c.biome = 'tundra';
+        c.structure = null;
+        c.resources.food = Math.max(0, c.resources.food - 4);
+        const k = kingdoms.find(k => k.id === c.kingdomId);
+        if (k) {
+          k.stats.happiness = clamp(k.stats.happiness - 10, 0, 100);
+          k.resources.food = Math.max(0, k.resources.food - 25);
+        }
+      });
+      const iceIds = [...new Set(iceTargets.map(c => c.kingdomId).filter(Boolean))] as string[];
+      newEvents.push(makeEvent(state.turn, 'god', `A divine ice storm descends near (${x},${y})! The land freezes and crops wither!`, iceIds));
+      break;
+    }
+
+    case 'purify': {
+      if (kingdom) {
+        kingdoms.forEach(k => {
+          if (k.id !== kingdom.id) {
+            const rel = k.relations.find(r => r.kingdomId === kingdom.id);
+            if (rel?.status === 'enemy') {
+              rel.status = 'neutral'; rel.trustLevel = 40; rel.atWarSince = 0;
+              const kRel = kingdom.relations.find(r => r.kingdomId === k.id);
+              if (kRel) { kRel.status = 'neutral'; kRel.trustLevel = 40; kRel.atWarSince = 0; }
+            }
+          }
+        });
+        kingdom.stats.happiness = clamp(kingdom.stats.happiness + 30, 0, 100);
+        kingdom.stats.economy   = clamp(kingdom.stats.economy   + 10, 0, 100);
+        if (cell) cell.hasCreature = false;
+        adjCells.forEach(c => { c.hasCreature = false; });
+        newEvents.push(makeEvent(state.turn, 'god', `Divine light purifies ${kingdom.name}! Wars end and the land is cleansed of evil!`, [kingdom.id]));
+      }
+      break;
+    }
+
+    case 'fortify': {
+      if (kingdom) {
+        const tiles = kingdom.territory.slice(0, 8);
+        tiles.forEach(({ x: tx, y: ty }) => {
+          const c = cells[ty][tx];
+          if (!c.isCapital && !c.structure) {
+            c.structure = chance(0.5) ? 'wall' : 'watchtower';
+          }
+        });
+        kingdom.structures.wall       = (kingdom.structures.wall       || 0) + 3;
+        kingdom.structures.watchtower = (kingdom.structures.watchtower || 0) + 2;
+        kingdom.stats.military = clamp(kingdom.stats.military + 20, 0, 100);
+        newEvents.push(makeEvent(state.turn, 'god', `Divine power raises walls across ${kingdom.name}! Their defenses become legendary!`, [kingdom.id]));
+      }
+      break;
+    }
+
+    case 'miracle_growth': {
+      if (kingdom) {
+        const H = cells.length, W = cells[0]?.length ?? 0;
+        const unclaimed: Cell[] = [];
+        for (let gy = 0; gy < H; gy++) {
+          for (let gx = 0; gx < W; gx++) {
+            const c = cells[gy][gx];
+            if (!c.kingdomId && c.biome !== 'water' && c.biome !== 'mountains') {
+              const near = kingdom.territory.some(t => {
+                const dx = t.x - gx, dy = t.y - gy;
+                return Math.sqrt(dx*dx + dy*dy) <= 3;
+              });
+              if (near) unclaimed.push(c);
+            }
+          }
+        }
+        const toGrow = unclaimed.sort(() => Math.random() - 0.5).slice(0, rng(4, 6));
+        toGrow.forEach(c => {
+          c.kingdomId = kingdom.id;
+          kingdom.territory.push({ x: c.x, y: c.y });
+        });
+        newEvents.push(makeEvent(state.turn, 'god', `Divine mandate expands ${kingdom.name}'s borders by ${toGrow.length} tiles!`, [kingdom.id]));
+      }
+      break;
+    }
+
+    case 'storm': {
+      const allLand: Cell[] = [];
+      cells.forEach(row => row.forEach(c => { if (c.biome !== 'water') allLand.push(c); }));
+      const stormTargets = allLand.sort(() => Math.random() - 0.5).slice(0, 5);
+      stormTargets.forEach(c => {
+        c.structure = null;
+        const k = kingdoms.find(k => k.id === c.kingdomId);
+        if (k) { k.stats.military = clamp(k.stats.military - 8, 0, 100); k.stats.happiness = clamp(k.stats.happiness - 6, 0, 100); }
+      });
+      const stormKingdoms = [...new Set(stormTargets.map(c => c.kingdomId).filter(Boolean))] as string[];
+      newEvents.push(makeEvent(state.turn, 'god', `A divine storm rages across the world! Lightning strikes 5 random territories!`, stormKingdoms));
+      break;
+    }
+
+    case 'banish': {
+      if (kingdom) {
+        kingdom.territory.forEach(({ x: tx, y: ty }) => {
+          cells[ty][tx].kingdomId = null;
+          cells[ty][tx].isCapital = false;
+        });
+        kingdom.territory = [];
+        kingdom.isAlive = false;
+        kingdoms.forEach(k => {
+          k.relations = k.relations.filter(r => r.kingdomId !== kingdom.id);
+        });
+        newEvents.push(makeEvent(state.turn, 'god', `By divine decree, ${kingdom.name} is banished from existence! Their lands are freed!`, []));
+      }
+      break;
+    }
   }
 
   return { cells, kingdoms, events: [...newEvents, ...state.events].slice(0, 200) };

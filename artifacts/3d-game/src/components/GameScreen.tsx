@@ -131,15 +131,14 @@ export function GameScreen() {
 
         {mobileDrawerOpen && (
           <div style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 30,
+            position: 'fixed', inset: 0, bottom: '56px', background: 'rgba(0,0,0,0.55)', zIndex: 30,
           }} onClick={() => setMobileDrawerOpen(false)} />
         )}
 
         <div style={{
           position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 40,
-          transition: 'transform 0.3s ease',
-          transform: mobileDrawerOpen ? 'translateY(0)' : 'translateY(calc(100% - 56px))',
-        }}>
+          display: 'flex', flexDirection: 'column',
+        }} onClick={e => e.stopPropagation()}>
           <div style={{ background: 'hsl(220, 18%, 12%)', borderTop: '1px solid hsl(220, 15%, 20%)' }}>
             <div style={{ display: 'flex' }}>
               {(['kingdoms', 'events', 'stats', 'powers'] as SideTab[]).map(tab => (
@@ -156,8 +155,16 @@ export function GameScreen() {
                 </button>
               ))}
             </div>
-            <div style={{ height: mobileDrawerOpen ? '55vh' : 0, overflow: 'hidden', transition: 'height 0.3s ease' }}>
-              <div style={{ height: '55vh', overflowY: 'auto', background: 'hsl(220, 18%, 10%)' }}>
+            <div style={{
+              height: mobileDrawerOpen ? '58vh' : 0,
+              overflow: 'hidden',
+              transition: 'height 0.28s cubic-bezier(0.4,0,0.2,1)',
+            }}>
+              <div style={{
+                height: '58vh', overflowY: 'scroll', background: 'hsl(220, 18%, 10%)',
+                WebkitOverflowScrolling: 'touch' as any,
+                overscrollBehavior: 'contain',
+              }}>
                 <TabContent tab={mobileTab} />
               </div>
             </div>
@@ -244,7 +251,7 @@ export function GameScreen() {
           </div>
         </div>
 
-        <div style={{ ...panelStyle, borderRight: 0, borderLeft: '1px solid hsl(220, 15%, 16%)' }}>
+        <div style={{ ...panelStyle, borderRight: 0, borderLeft: '1px solid hsl(220, 15%, 16%)', overflowY: 'auto' }}>
           <GodPowers />
         </div>
       </div>

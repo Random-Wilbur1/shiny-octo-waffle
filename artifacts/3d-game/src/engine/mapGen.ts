@@ -43,12 +43,12 @@ function getBiome(height: number, moisture: number, temperature: number, terrain
   let moistOffset  = 0;
 
   switch (terrain) {
-    case 'archipelago':  waterLevel = 0.38;  mountainLevel = 0.80; break;
-    case 'continental':  waterLevel = 0.15;  mountainLevel = 0.78; break;
-    case 'desert':       tempOffset = 0.3;   moistOffset = -0.2;  waterLevel = 0.18; break;
-    case 'frozen':       tempOffset = -0.35; break;
-    case 'highland':     mountainLevel = 0.62; waterLevel = 0.22; break;
-    case 'lush':         moistOffset = 0.25; waterLevel = 0.22; mountainLevel = 0.80; break;
+    case 'archipelago':  waterLevel = 0.48;  mountainLevel = 0.84; break;
+    case 'continental':  waterLevel = 0.09;  mountainLevel = 0.82; break;
+    case 'desert':       tempOffset = 0.55;  moistOffset = -0.45; waterLevel = 0.09; break;
+    case 'frozen':       tempOffset = -0.55; moistOffset = -0.15; break;
+    case 'highland':     mountainLevel = 0.48; waterLevel = 0.18; break;
+    case 'lush':         moistOffset = 0.50; waterLevel = 0.17; mountainLevel = 0.88; break;
     default:             break;
   }
 

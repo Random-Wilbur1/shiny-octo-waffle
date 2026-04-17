@@ -51,6 +51,12 @@ const POWER_DETAILS: Record<string, string> = {
   divine_betrayal:  "Shatter all of a kingdom's pacts — allies become strangers, trust crumbles.",
   create_ruins:     'Raise ancient ruins overflowing with gold, materials, and food.',
   convert_biome:    'Randomly reshape a tile into a new biome with different resources.',
+  ice_storm:        'Freeze a tile and its neighbors into tundra, blocking expansion and starving nearby kingdoms.',
+  purify:           'End all wars for a kingdom, remove nearby creatures, and restore their happiness and faith.',
+  fortify:          'Raise walls and watchtowers across a kingdom\'s territory — makes them nearly impenetrable.',
+  miracle_growth:   'Claim 4–6 unclaimed tiles for a kingdom by divine mandate, instantly expanding their borders.',
+  storm:            'A divine storm strikes 5 random land tiles with lightning, destroying structures across the world.',
+  banish:           'Banish a kingdom from existence — their lands become unclaimed, their armies dissolve.',
 };
 
 export function GodPowers() {
@@ -65,8 +71,8 @@ export function GodPowers() {
   const activePowerData = GOD_POWERS.find(p => p.id === activePower);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '10px 12px', borderBottom: '1px solid hsl(220, 15%, 20%)' }}>
+    <div>
+      <div style={{ padding: '10px 12px', borderBottom: '1px solid hsl(220, 15%, 20%)', position: 'sticky', top: 0, background: 'hsl(220, 18%, 10%)', zIndex: 2 }}>
         <span style={{ fontSize: '11px', fontWeight: 700, color: 'hsl(45, 50%, 70%)', letterSpacing: '0.08em' }}>
           GOD POWERS
         </span>
@@ -75,7 +81,7 @@ export function GodPowers() {
         </span>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '10px' }}>
+      <div style={{ padding: '10px' }}>
         {activePower && activePowerData && (
           <div style={{
             marginBottom: '12px', padding: '10px',
@@ -135,7 +141,7 @@ export function GodPowers() {
         </div>
 
         <div style={{ marginTop: '16px', marginBottom: '6px' }}>
-          <div style={{ fontSize: '10px', color: '#60a5fa', letterSpacing: '0.08em', fontWeight: 700, marginBottom: '7px', borderBottom: '1px solid #60a5fa25', paddingBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ fontSize: '10px', color: '#60a5fa', letterSpacing: '0.08em', fontWeight: 700, marginBottom: '7px', borderBottom: '1px solid #60a5fa25', paddingBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px', position: 'sticky', top: '33px', background: 'hsl(220, 18%, 10%)', zIndex: 1 }}>
             🔨 PLACE STRUCTURES
             {placeStructure && (
               <button onClick={() => setPlaceStructure(null)}
@@ -189,3 +195,4 @@ export function GodPowers() {
     </div>
   );
 }
+

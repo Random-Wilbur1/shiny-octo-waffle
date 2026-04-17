@@ -44,7 +44,13 @@ export type GodPower =
   | 'divine_betrayal'
   | 'create_ruins'
   | 'convert_biome'
-  | 'mass_migration';
+  | 'mass_migration'
+  | 'ice_storm'
+  | 'purify'
+  | 'fortify'
+  | 'miracle_growth'
+  | 'storm'
+  | 'banish';
 
 export interface Cell {
   x: number;

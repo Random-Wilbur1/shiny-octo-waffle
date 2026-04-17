@@ -132,4 +132,10 @@ export const GOD_POWERS = [
   { id: 'divine_betrayal',  name: 'Divine Betrayal',  icon: '🗡', description: 'Shatter all of a kingdom\'s alliances',      category: 'chaos' },
   { id: 'create_ruins',     name: 'Ancient Ruins',    icon: '🏛', description: 'Raise ancient ruins overflowing with riches', category: 'chaos' },
   { id: 'convert_biome',    name: 'Reshape Land',     icon: '🔄', description: 'Randomly transform a tile into a new biome', category: 'chaos' },
+  { id: 'ice_storm',        name: 'Ice Storm',        icon: '🧊', description: 'Freeze a region — land becomes frozen tundra', category: 'chaos' },
+  { id: 'purify',           name: 'Purify',           icon: '🌟', description: 'End all wars for a kingdom and cleanse the land', category: 'bless' },
+  { id: 'fortify',          name: 'Fortify',          icon: '🏯', description: 'Raise walls and watchtowers across a kingdom', category: 'bless' },
+  { id: 'miracle_growth',   name: 'Miracle Growth',   icon: '🌱', description: 'Instantly expand a kingdom by claiming new land', category: 'bless' },
+  { id: 'storm',            name: 'Storm',            icon: '🌩', description: 'Unleash a storm — lightning strikes 5 random tiles', category: 'smite' },
+  { id: 'banish',           name: 'Banish Kingdom',   icon: '💀', description: 'Banish a kingdom from existence — all land freed', category: 'smite' },
 ] as const;
